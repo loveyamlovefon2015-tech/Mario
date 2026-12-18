@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>มาริโอ้ผจญภัยตามหาชิ้นส่วนรายงาน ม.1 (Long Edition)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Mali for cute Thai typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Mali', cursive, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #4A2E1B;
+            color: #3E2723;
+        }
+
+        /* Wood & Parchment UI Elements */
+        .wood-panel {
+            background: linear-gradient(180deg, #8F5E38 0%, #5C381E 100%);
+            border-bottom: 4px solid #3A2213;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+        }
+
+        .parchment-box {
+            background-color: #FAF3E0;
+            background-image: radial-gradient(rgba(164, 113, 72, 0.08) 1px, transparent 0);
+            background-size: 16px 16px;
+            border: 3px solid #A47148;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 24px rgba(180, 130, 80, 0.15);
+        }
+
+        .wood-btn {
+            background: linear-gradient(180deg, #F3DFC1 0%, #D4A373 100%);
+            border: 2px solid #6F4526;
+            box-shadow: 0 4px 0 #4A2E1B, 0 6px 10px rgba(0,0,0,0.25);
+            color: #3E2723;
+            font-weight: 700;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .wood-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #4A2E1B;
+        }
+
+        .brass-btn {
+            background: linear-gradient(180deg, #F4D35E 0%, #D4A017 100%);
+            border: 2px solid #7C5B06;
+            box-shadow: 0 4px 0 #5C4303, 0 6px 12px rgba(0,0,0,0.3);
+            color: #3E2723;
+            font-weight: 700;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .brass-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #5C4303;
+        }
+
+        /* Mobile Touch Controls */
+        .touch-btn {
+            background: rgba(250, 243, 224, 0.82);
+            border: 3px solid #734B2E;
+            box-shadow: 0 4px 0 rgba(74, 46, 27, 0.9);
+            color: #4A2E1B;
+            font-weight: 700;
+            touch-action: manipulation;
+        }
+        .touch-btn:active, .touch-btn.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(74, 46, 27, 0.9);
+            background: rgba(255, 232, 163, 0.95);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .anim-pop { animation: popIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden">
+
+    <!-- Top Wooden HUD Bar -->
+    <header class="wood-panel z-20 px-2.5 py-2 sm:px-5 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 text-[#FAF3E0] shrink-0">
+        <!-- Title & Lives -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="bg-[#3A2213] px-2.5 py-1 rounded-xl border border-[#8F5E38] flex items-center gap-1 shadow-inner" id="hud-lives">
+                ❤️ ❤️ ❤️
+            </div>
+            <div class="hidden md:block leading-tight">
+                <div class="text-sm font-bold text-[#FCE694]">มาริโอ้ตามหาชิ้นส่วนรายงาน ม.1</div>
+                <div class="text-[10px] text-[#E6CCB2]" id="hud-zone">โซนส่วนนำ (ปก • คำนำ • สารบัญ)</div>
+            </div>
+        </div>
+
+        <!-- Stats: Score, Coins, Parts, Progress -->
+        <div class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm font-bold">
+            <div class="bg-[#3A2213] px-2.5 py-1 rounded-xl border border-[#8F5E38] flex items-center gap-1">
+                <span>⭐</span>
+                <span id="hud-score">0</span>
+            </div>
+            <div class="bg-[#3A2213] px-2.5 py-1 rounded-xl border border-[#8F5E38] flex items-center gap-1">
+                <span>🪙</span>
+                <span id="hud-coins">0</span>
+            </div>
+            <div class="bg-[#3A2213] px-2.5 py-1 rounded-xl border border-[#8F5E38] flex items-center gap-1 text-[#FCE694]">
+                <span>📜</span>
+                <span id="hud-parts">0/8</span>
+            </div>
+            <div class="hidden sm:flex items-center gap-1.5 bg-[#3A2213] px-2.5 py-1 rounded-xl border border-[#8F5E38]">
+                <span class="text-[10px] text-[#E6CCB2]">ระยะทาง</span>
+                <div class="w-16 h-2.5 bg-[#5C381E] rounded-full overflow-hidden border border-[#8F5E38]">
+                    <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all duration-150" style="width: 0%"></div>
+                </div>
+                <span id="hud-progress-text" class="text-[11px]">0%</span>
+            </div>
+        </div>
+
+        <!-- Sound & Restart -->
+        <div class="flex items-center gap-1.5">
+            <button id="btn-sound" onclick="toggleSound()" title="เปิด/ปิดเสียง" class="wood-btn px-2.5 py-1 rounded-xl text-xs sm:text-sm">
+                🔊
+            </button>
+            <button onclick="resetGame()" title="เริ่มใหม่" class="wood-btn px-2.5 py-1 rounded-xl text-xs sm:text-sm">
+                🔄
+            </button>
+        </div>
+    </header>
+
+    <!-- Game Canvas Wrapper -->
+    <main class="relative flex-1 w-full overflow-hidden bg-[#87CEEB]">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Start Overlay -->
+        <div id="start-overlay" class="absolute inset-0 bg-[#3A2213]/65 backdrop-blur-sm z-30 flex items-center justify-center p-4">
+            <div class="parchment-box rounded-3xl p-5 sm:p-7 max-w-md w-full text-center anim-pop">
+                <div class="text-5xl mb-2">🧢📜</div>
+                <h1 class="text-xl sm:text-2xl font-bold text-[#4A2E1B] mb-1">มาริโอ้ผจญภัยตามหาชิ้นส่วนรายงาน ม.1</h1>
+                <p class="text-xs sm:text-sm font-bold text-[#8F5E38] mb-3">Long Edition • ด่านยาว 3 โซน</p>
+                <div class="bg-[#EFE1C6] rounded-2xl p-3 text-left text-xs sm:text-sm text-[#5C381E] border border-[#C8A27A] space-y-1.5 mb-5">
+                    <p>🏃 <b>เดินซ้าย/ขวา:</b> ปุ่ม A / D หรือลูกศรซ้าย/ขวา</p>
+                    <p>🦘 <b>กระโดด:</b> ปุ่ม W, ลูกศรขึ้น, หรือ Spacebar</p>
+                    <p>❓ <b>โหม่งบล็อกคำถาม:</b> ตอบควิซ ม.1 เพื่อปลดล็อกชิ้นส่วนรายงาน (0/8)</p>
+                    <p>🥾 <b>เหยียบศัตรู:</b> กระโดดทับหนอนหนังสือและก้อนยางลบเพื่อกำจัด!</p>
+                </div>
+                <button onclick="startGame()" class="brass-btn w-full py-3 rounded-2xl text-base sm:text-lg">
+                    ▶ เริ่มการผจญภัย!
+                </button>
+            </div>
+        </div>
+
+        <!-- Quiz Modal (Triggered when hitting '?' block) -->
+        <div id="quiz-modal" class="absolute inset-0 bg-black/55 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+            <div class="parchment-box rounded-3xl p-5 sm:p-6 max-w-lg w-full anim-pop relative">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="text-3xl">📜</span>
+                    <div>
+                        <div class="text-xs font-bold text-[#8F5E38]" id="quiz-part-badge">ชิ้นส่วนที่ 1</div>
+                        <h3 class="text-base sm:text-lg font-bold text-[#4A2E1B]">คำถามประจำบล็อก ?</h3>
+                    </div>
+                </div>
+                <div class="bg-[#EFE1C6] border-2 border-[#C8A27A] rounded-2xl p-3.5 sm:p-4 mb-4">
+                    <p id="quiz-question" class="text-sm sm:text-base font-bold text-[#3E2723] leading-relaxed"></p>
+                </div>
+                <div id="quiz-options" class="grid grid-cols-1 gap-2 mb-3"></div>
+                <div id="quiz-feedback" class="hidden p-3 rounded-2xl text-xs sm:text-sm font-bold text-center"></div>
+            </div>
+        </div>
+
+        <!-- Victory / Game Over Modal -->
+        <div id="end-modal" class="absolute inset-0 bg-black/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+            <div class="parchment-box rounded-3xl p-6 max-w-md w-full text-center anim-pop">
+                <div id="end-emoji" class="text-6xl mb-2">🏆</div>
+                <h2 id="end-title" class="text-2xl font-bold text-[#4A2E1B] mb-1">ถึงปราสาทหนังสือแล้ว!</h2>
+                <p id="end-subtitle" class="text-xs sm:text-sm text-[#734B2E] mb-4">คุณผจญภัยจนจบด่านและส่งรายงานสำเร็จ</p>
+                
+                <div class="grid grid-cols-3 gap-2 bg-[#EFE1C6] p-3 rounded-2xl border border-[#C8A27A] mb-4">
+                    <div class="bg-white/75 rounded-xl p-2">
+                        <div class="text-[10px] text-[#734B2E]">คะแนน</div>
+                        <div id="end-score" class="text-base sm:text-lg font-bold text-[#4A2E1B]">0</div>
+                    </div>
+                    <div class="bg-white/75 rounded-xl p-2">
+                        <div class="text-[10px] text-[#734B2E]">ชิ้นส่วน</div>
+                        <div id="end-parts" class="text-base sm:text-lg font-bold text-[#8F5E38]">0/8</div>
+                    </div>
+                    <div class="bg-white/75 rounded-xl p-2">
+                        <div class="text-[10px] text-[#734B2E]">เกรด</div>
+                        <div id="end-grade" class="text-base sm:text-lg font-bold text-[#9B2226]">4</div>
+                    </div>
+                </div>
+
+                <button onclick="resetGame()" class="brass-btn w-full py-2.5 rounded-2xl text-sm sm:text-base">
+                    🔄 เล่นใหม่อีกครั้ง
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Touch Controls (Visible on touch / small screens) -->
+        <div class="absolute bottom-3 left-3 right-3 z-20 flex items-end justify-between pointer-events-none sm:bottom-4 sm:left-5 sm:right-5">
+            <div class="flex gap-2.5 pointer-events-auto">
+                <button id="t-left" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-2xl flex items-center justify-center">⬅️</button>
+                <button id="t-right" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-2xl flex items-center justify-center">➡️</button>
+            </div>
+            <button id="t-jump" class="touch-btn pointer-events-auto w-20 h-14 sm:w-24 sm:h-16 rounded-2xl text-base sm:text-lg flex items-center justify-center gap-1">
+                <span>🦘</span> <span>โดด</span>
+            </button>
+        </div>
+    </main>
+
+    <script>
+        // ============================================================
+        // 1. Web Audio API (8-bit Mario + Warm Wood Clack Effects)
+        // ============================================================
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function ensureAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                ensureAudio();
+                const now = audioCtx.currentTime;
+
+                if (type === 'jump') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(580, now + 0.14);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.16);
+                } else if (type === 'coin') {
+                    const o1 = audioCtx.createOscillator();
+                    const g1 = audioCtx.createGain();
+                    o1.type = 'sine';
+                    o1.frequency.setValueAtTime(988, now);
+                    o1.frequency.setValueAtTime(1319, now + 0.06);
+                    g1.gain.setValueAtTime(0.12, now);
+                    g1.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    o1.connect(g1); g1.connect(audioCtx.destination);
+                    o1.start(now); o1.stop(now + 0.23);
+                } else if (type === 'wood') {
+                    // Warm wooden block bump
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(110, now + 0.07);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.09);
+                } else if (type === 'stomp') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.12);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.14);
+                } else if (type === 'hurt') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(260, now);
+                    osc.frequency.linearRampToValueAtTime(95, now + 0.25);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.28);
+                } else if (type === 'correct') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.value = freq;
+                        g.gain.setValueAtTime(0.13, now + i * 0.07);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.22);
+                        o.connect(g); g.connect(audioCtx.destination);
+                        o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.24);
+                    });
+                } else if (type === 'wrong') {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'sawtooth';
+                    o.frequency.setValueAtTime(185, now);
+                    o.frequency.linearRampToValueAtTime(120, now + 0.25);
+                    g.gain.setValueAtTime(0.12, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(now); o.stop(now + 0.28);
+                } else if (type === 'win') {
+                    [523.25, 659.25, 783.99, 659.25, 1046.5].forEach((freq, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.value = freq;
+                        g.gain.setValueAtTime(0.14, now + i * 0.11);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.35);
+                        o.connect(g); g.connect(audioCtx.destination);
+                        o.start(now + i * 0.11); o.stop(now + i * 0.11 + 0.37);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playSound('wood');
+        }
+
+        // ============================================================
+        // 2. Quiz Data (8 Parts of Grade 7 / ม.1 Report)
+        // ============================================================
+        const quizBank = [
+            {
+                part: "1. หน้าปก (Cover)",
+                q: "ข้อมูลใดต่อไปนี้ ‘จำเป็นต้องมี’ บนหน้าปกรายงานจากการศึกษาค้นคว้า?",
+                options: ["ราคาหนังสืออ้างอิง", "ชื่อเรื่อง ผู้จัดทำ และครูผู้สอน", "รายชื่อแหล่งข้อมูลทั้งหมด", "สรุปผลการทดลอง"],
+                ans: 1,
+                exp: "หน้าปกต้องมีชื่อเรื่อง ชื่อผู้จัดทำ ครูผู้สอน รายวิชา และโรงเรียน"
+            },
+            {
+                part: "2. คำนำ (Preface)",
+                q: "ส่วน ‘คำนำ’ ในรายงานมีวัตถุประสงค์หลักเพื่ออะไร?",
+                options: ["รวบรวมภาพถ่ายประกอบ", "บอกเลขหน้าของแต่ละหัวข้อ", "บอกจุดมุ่งหมาย ขอบเขต และขอบคุณผู้ช่วยเหลือ", "เขียนรายละเอียดเนื้อหาทั้งหมด"],
+                ans: 2,
+                exp: "คำนำใช้กล่าวถึงวัตถุประสงค์ในการทำรายงานและขอบคุณผู้มีส่วนช่วยเหลือ"
+            },
+            {
+                part: "3. สารบัญ (Table of Contents)",
+                q: "หน้าที่สำคัญของ ‘สารบัญ’ ในเล่มรายงานคือข้อใด?",
+                options: ["แนะนำชื่อผู้จัดทำ", "บอกหัวข้อสำคัญและเลขหน้าเพื่อค้นหาได้ง่าย", "อธิบายศัพท์ยากท้ายเล่ม", "สรุปผลการศึกษา"],
+                ans: 1,
+                exp: "สารบัญช่วยให้ผู้อ่านเปิดหาหัวข้อต่างๆ ตามเลขหน้าได้อย่างสะดวก"
+            },
+            {
+                part: "4. บทนำ (Introduction)",
+                q: "ในส่วน ‘บทนำ’ ของเนื้อเรื่องควรกล่าวถึงเรื่องใด?",
+                options: ["ความเป็นมาและความสำคัญของเรื่องที่ศึกษา", "คำขอบคุณคุณครูและผู้ปกครอง", "รายชื่อหนังสืออ้างอิง ก-ฮ", "แบบสอบถามฉบับเต็ม"],
+                ans: 0,
+                exp: "บทนำเป็นส่วนเริ่มต้นของเนื้อเรื่อง อธิบายเหตุผลและความสำคัญที่เลือกศึกษาเรื่องนี้"
+            },
+            {
+                part: "5. เนื้อหาและการค้นคว้า (Content)",
+                q: "แหล่งข้อมูลออนไลน์ที่มีนามสกุลใดน่าเชื่อถือที่สุดสำหรับการทำรายงาน ม.1?",
+                options: [".com ทั่วไป", ".go.th และ .ac.th", ".xyz", "โพสต์ที่ไม่ระบุชื่อผู้เขียน"],
+                ans: 1,
+                exp: ".go.th คือหน่วยงานราชการ และ .ac.th คือสถาบันการศึกษา จึงมีความน่าเชื่อถือสูง"
+            },
+            {
+                part: "6. สรุปผล (Conclusion)",
+                q: "ข้อใดคือหลักการเขียน ‘สรุปผล’ รายงานที่ดี?",
+                options: ["คัดลอกเนื้อหาทั้งหมดมาวางซ้ำ", "เขียนสั้น กระชับ ตรงตามวัตถุประสงค์ที่ตั้งไว้", "ใส่รูปภาพโดยไม่มีคำอธิบาย", "เพิ่มเรื่องใหม่ที่ไม่เกี่ยวกับรายงาน"],
+                ans: 1,
+                exp: "บทสรุปควรกระชับ ชัดเจน และตอบคำถามหรือวัตถุประสงค์ของการค้นคว้า"
+            },
+            {
+                part: "7. บรรณานุกรม (Bibliography)",
+                q: "การเรียงลำดับรายการใน ‘บรรณานุกรม’ ที่มีผู้แต่งหลายคนต้องเรียงอย่างไร?",
+                options: ["เรียงตามปีที่พิมพ์มากไปน้อย", "เรียงตามความชอบของผู้เขียน", "เรียงตามตัวอักษร ก-ฮ ของชื่อผู้แต่ง", "เรียงตามจำนวนหน้าหนังสือ"],
+                ans: 2,
+                exp: "บรรณานุกรมภาษาไทยเรียงตามลำดับตัวอักษร ก-ฮ ของชื่อผู้แต่ง"
+            },
+            {
+                part: "8. ภาคผนวก (Appendix)",
+                q: "สิ่งใดต่อไปนี้เหมาะที่จะนำมาใส่ไว้ใน ‘ภาคผนวก’ ท้ายเล่มรายงาน?",
+                options: ["ชื่อเรื่องหน้าปก", "คำขอบคุณผู้ปกครอง", "ภาพถ่ายกิจกรรม แบบสอบถาม หรือตารางข้อมูลดิบ", "สารบัญหลัก"],
+                ans: 2,
+                exp: "ภาคผนวกคือส่วนเพิ่มเติมท้ายเล่ม เช่น รูปภาพ แบบสอบถาม หรือเอกสารอ้างอิงเสริม"
+            }
+        ];
+
+        // ============================================================
+        // 3. Game Engine & World Configuration (LONG LEVEL: 6800px)
+        // ============================================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const WORLD_WIDTH = 6800;
+        const GROUND_Y_OFFSET = 96; // Height of ground from bottom of canvas
+        let viewW = 800;
+        let viewH = 450;
+        let groundY = 354;
+
+        let gameState = 'start'; // 'start', 'playing', 'quiz', 'won', 'gameover'
+        let score = 0;
+        let coinsCollected = 0;
+        let partsUnlocked = 0;
+        let lives = 3;
+        let cameraX = 0;
+        let animFrame = null;
+        let timeTick = 0;
+
+        // Player (Research Mario)
+        const player = {
+            x: 120, y: 200, w: 34, h: 46,
+            vx: 0, vy: 0,
+            speed: 5.4,
+            jumpPower: -13.2,
+            gravity: 0.58,
+            grounded: false,
+            facing: 1,
+            invuln: 0,
+            walkCycle: 0
+        };
+
+        // Input state
+        const keys = { left: false, right: false, jump: false };
+
+        // Level Objects
+        let grounds = [];
+        let platforms = [];
+        let pipes = [];
+        let questionBlocks = [];
+        let coins = [];
+        let enemies = [];
+        let particles = [];
+        let floatingTexts = [];
+        let zoneSigns = [];
+
+        const FLAG_X = 6400;
+        const CASTLE_X = 6510;
+
+        function buildLevel() {
+            grounds = [];
+            platforms = [];
+            pipes = [];
+            questionBlocks = [];
+            coins = [];
+            enemies = [];
+            particles = [];
+            floatingTexts = [];
+
+            // Zone Signs
+            zoneSigns = [
+                { x: 180, text: "โซน 1: ส่วนนำ (ปก • คำนำ • สารบัญ)" },
+                { x: 2450, text: "โซน 2: เนื้อเรื่อง (บทนำ • ข้อมูล • สรุป)" },
+                { x: 4700, text: "โซน 3: ส่วนท้าย (บรรณานุกรม • ภาคผนวก)" }
+            ];
+
+            // Continuous ground with pits (gaps) to jump across
+            const groundSegments = [
+                [0, 1080],
+                [1220, 2180],
+                [2330, 3380],
+                [3530, 4420],
+                [4580, 5480],
+                [5630, WORLD_WIDTH]
+            ];
+            groundSegments.forEach(([x1, x2]) => {
+                grounds.push({ x: x1, w: x2 - x1 });
+            });
+
+            // Floating Wooden Platforms
+            const platData = [
+                { x: 420, y: 120, w: 150 },
+                { x: 760, y: 165, w: 130 },
+                { x: 1090, y: 105, w: 100 }, // bridge helper
+                { x: 1480, y: 130, w: 160 },
+                { x: 1840, y: 160, w: 140 },
+                { x: 2210, y: 110, w: 95 },
+                { x: 2680, y: 125, w: 170 },
+                { x: 3060, y: 175, w: 150 },
+                { x: 3410, y: 115, w: 95 },
+                { x: 3820, y: 135, w: 160 },
+                { x: 4160, y: 170, w: 140 },
+                { x: 4460, y: 110, w: 95 },
+                { x: 4920, y: 130, w: 180 },
+                { x: 5260, y: 175, w: 140 },
+                { x: 5510, y: 115, w: 95 },
+                { x: 5860, y: 140, w: 160 },
+                { x: 6120, y: 100, w: 120 }
+            ];
+            platforms = platData.map(p => ({ ...p, h: 24 }));
+
+            // Wooden Pipes
+            const pipeData = [
+                { x: 640, h: 68 },
+                { x: 1700, h: 86 },
+                { x: 2920, h: 74 },
+                { x: 4000, h: 90 },
+                { x: 5120, h: 76 },
+                { x: 6020, h: 68 }
+            ];
+            pipes = pipeData.map(p => ({ x: p.x, w: 58, h: p.h }));
+
+            // 8 Question Blocks '?' (1 for each report part)
+            const qPositions = [
+                { x: 475, yOffset: 215, quizIdx: 0 },
+                { x: 1540, yOffset: 225, quizIdx: 1 },
+                { x: 2020, yOffset: 135, quizIdx: 2 },
+                { x: 2740, yOffset: 220, quizIdx: 3 },
+                { x: 3680, yOffset: 140, quizIdx: 4 },
+                { x: 4210, yOffset: 260, quizIdx: 5 },
+                { x: 4990, yOffset: 225, quizIdx: 6 },
+                { x: 5915, yOffset: 235, quizIdx: 7 }
+            ];
+            questionBlocks = qPositions.map(q => ({
+                x: q.x, yOffset: q.yOffset, w: 42, h: 42,
+                quizIdx: q.quizIdx, used: false, bump: 0
+            }));
+
+            // Coins along the path
+            const coinSpots = [
+                // Zone 1
+                280, 320, 360, 440, 480, 520, 780, 820, 860, 960, 1000,
+                1300, 1340, 1500, 1540, 1580, 1860, 1900, 1940,
+                // Zone 2
+                2520, 2560, 2600, 2700, 2740, 2780, 3080, 3120, 3160,
+                3620, 3660, 3840, 3880, 3920, 4180, 4220,
+                // Zone 3
+                4780, 4820, 4940, 4980, 5020, 5280, 5320, 5740, 5780, 5880, 5920, 6160, 6200, 6240
+            ];
+            coins = coinSpots.map((cx, i) => ({
+                x: cx,
+                yOffset: (i % 5 === 0) ? 165 : (i % 2 === 0 ? 70 : 120),
+                collected: false,
+                bob: Math.random() * Math.PI * 2
+            }));
+
+            // Enemies (Bookworms & Erasers)
+            const enemyConfigs = [
+                { x: 560, type: 'worm', minX: 480, maxX: 620, vx: -1.4 },
+                { x: 920, type: 'eraser', minX: 780, maxX: 1040, vx: -1.8 },
+                { x: 1420, type: 'worm', minX: 1260, maxX: 1650, vx: -1.5 },
+                { x: 1960, type: 'eraser', minX: 1790, maxX: 2140, vx: -1.9 },
+                { x: 2620, type: 'worm', minX: 2380, maxX: 2880, vx: -1.6 },
+                { x: 3180, type: 'eraser', minX: 3000, maxX: 3340, vx: -2.0 },
+                { x: 3800, type: 'worm', minX: 3580, maxX: 3960, vx: -1.7 },
+                { x: 4260, type: 'eraser', minX: 4080, maxX: 4380, vx: -2.1 },
+                { x: 4860, type: 'worm', minX: 4620, maxX: 5080, vx: -1.7 },
+                { x: 5340, type: 'eraser', minX: 5200, maxX: 5440, vx: -2.0 },
+                { x: 5800, type: 'worm', minX: 5670, maxX: 5980, vx: -1.8 },
+                { x: 6240, type: 'eraser', minX: 6100, maxX: 6350, vx: -2.2 }
+            ];
+            enemies = enemyConfigs.map(e => ({
+                x: e.x, w: 36, h: e.type === 'worm' ? 28 : 32,
+                vx: e.vx, minX: e.minX, maxX: e.maxX,
+                type: e.type, alive: true, squash: 0
+            }));
+        }
+
+        function resizeCanvas() {
+            const parent = canvas.parentElement;
+            viewW = parent.clientWidth;
+            viewH = parent.clientHeight;
+            canvas.width = viewW;
+            canvas.height = viewH;
+            groundY = viewH - GROUND_Y_OFFSET;
+        }
+
+        // ============================================================
+        // 4. Particles & Floating Text
+        // ============================================================
+        function spawnParticles(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: -Math.random() * 5 - 1,
+                    size: Math.random() * 5 + 3,
+                    color,
+                    life: 28 + Math.random() * 14
+                });
+            }
+        }
+
+        function spawnText(x, y, text, color = '#D97706') {
+            floatingTexts.push({ x, y, text, color, life: 45 });
+        }
+
+        // ============================================================
+        // 5. HUD & Quiz Handling
+        // ============================================================
+        function updateHUD() {
+            document.getElementById('hud-score').textContent = score;
+            document.getElementById('hud-coins').textContent = coinsCollected;
+            document.getElementById('hud-parts').textContent = `${partsUnlocked}/8`;
+            document.getElementById('hud-lives').innerHTML = lives > 0 ? '❤️ '.repeat(lives).trim() : '💔';
+
+            const pct = Math.min(100, Math.max(0, Math.round((player.x / FLAG_X) * 100)));
+            document.getElementById('hud-progress-bar').style.width = `${pct}%`;
+            document.getElementById('hud-progress-text').textContent = `${pct}%`;
+
+            let zoneText = "โซนส่วนนำ (ปก • คำนำ • สารบัญ)";
+            if (player.x >= 4600) zoneText = "โซนส่วนท้าย (บรรณานุกรม • ภาคผนวก)";
+            else if (player.x >= 2350) zoneText = "โซนเนื้อเรื่อง (บทนำ • ข้อมูล • สรุป)";
+            document.getElementById('hud-zone').textContent = zoneText;
+        }
+
+        function openQuiz(block) {
+            gameState = 'quiz';
+            keys.left = false; keys.right = false; keys.jump = false;
+            const q = quizBank[block.quizIdx];
+
+            document.getElementById('quiz-part-badge').textContent = `ชิ้นส่วนรายงาน: ${q.part}`;
+            document.getElementById('quiz-question').textContent = q.q;
+            const fb = document.getElementById('quiz-feedback');
+            fb.classList.add('hidden');
+
+            const opts = document.getElementById('quiz-options');
+            opts.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'wood-btn w-full text-left px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm';
+                btn.textContent = `${idx + 1}. ${opt}`;
+                btn.onclick = () => handleQuizAnswer(idx, btn, q, block);
+                opts.appendChild(btn);
+            });
+
+            document.getElementById('quiz-modal').classList.remove('hidden');
+            document.getElementById('quiz-modal').classList.add('flex');
+        }
+
+        function handleQuizAnswer(selectedIdx, btn, q, block) {
+            const allBtns = document.getElementById('quiz-options').querySelectorAll('button');
+            allBtns.forEach(b => b.disabled = true);
+
+            const fb = document.getElementById('quiz-feedback');
+            fb.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-900', 'bg-rose-100', 'text-rose-900');
+
+            if (selectedIdx === q.ans) {
+                score += 150;
+                partsUnlocked++;
+                playSound('correct');
+                btn.style.background = '#A7F3D0';
+                btn.style.borderColor = '#059669';
+                fb.classList.add('bg-emerald-100', 'text-emerald-900');
+                fb.innerHTML = `✅ ถูกต้อง! รับโบนัส <b>+150 คะแนน</b> และปลดล็อกชิ้นส่วนแล้ว<br><span class="font-normal">${q.exp}</span>`;
+                spawnText(block.x + 20, groundY - block.yOffset - 20, '+150 📜', '#059669');
+            } else {
+                partsUnlocked++;
+                playSound('wrong');
+                btn.style.background = '#FECACA';
+                btn.style.borderColor = '#DC2626';
+                allBtns[q.ans].style.background = '#D1FAE5';
+                fb.classList.add('bg-rose-100', 'text-rose-900');
+                fb.innerHTML = `💡 ยังไม่ถูกนะ แต่เก็บชิ้นส่วนได้แล้ว!<br><span class="font-normal">${q.exp}</span>`;
+            }
+
+            updateHUD();
+            setTimeout(() => {
+                document.getElementById('quiz-modal').classList.add('hidden');
+                document.getElementById('quiz-modal').classList.remove('flex');
+                if (gameState === 'quiz') gameState = 'playing';
+            }, 1850);
+        }
+
+        function showEndScreen(isWin) {
+            gameState = isWin ? 'won' : 'gameover';
+            document.getElementById('end-emoji').textContent = isWin ? '🏆' : '😵';
+            document.getElementById('end-title').textContent = isWin ? 'ถึงปราสาทหนังสือแล้ว!' : 'พลังหมดแล้ว ลองใหม่นะ!';
+            document.getElementById('end-subtitle').textContent = isWin
+                ? 'คุณผจญภัยจนจบด่านยาวและส่งรายงาน ม.1 สำเร็จ!'
+                : 'อย่าท้อนะ กระโดดข้ามหลุมและเหยียบศัตรูใหม่อีกครั้ง';
+            document.getElementById('end-score').textContent = score;
+            document.getElementById('end-parts').textContent = `${partsUnlocked}/8`;
+
+            let grade = '1';
+            if (score >= 1200 && partsUnlocked >= 7) grade = '4';
+            else if (score >= 850 && partsUnlocked >= 5) grade = '3';
+            else if (score >= 450) grade = '2';
+            document.getElementById('end-grade').textContent = isWin ? `เกรด ${grade}` : '-';
+
+            document.getElementById('end-modal').classList.remove('hidden');
+            document.getElementById('end-modal').classList.add('flex');
+            if (isWin) playSound('win');
+        }
+
+        // ============================================================
+        // 6. Physics & Update Loop
+        // ============================================================
+        function getSolidRects() {
+            const solids = [];
+            grounds.forEach(g => solids.push({ x: g.x, y: groundY, w: g.w, h: 120, type: 'ground' }));
+            platforms.forEach(p => solids.push({ x: p.x, y: groundY - p.y, w: p.w, h: p.h, type: 'plat' }));
+            pipes.forEach(p => solids.push({ x: p.x, y: groundY - p.h, w: p.w, h: p.h, type: 'pipe' }));
+            questionBlocks.forEach(q => solids.push({ x: q.x, y: groundY - q.yOffset, w: q.w, h: q.h, type: 'qblock', ref: q }));
+            return solids;
+        }
+
+        function aabb(a, b) {
+            return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+        }
+
+        function damagePlayer() {
+            if (player.invuln > 0) return;
+            lives--;
+            playSound('hurt');
+            spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#E63946', 12);
+            player.invuln = 90;
+            player.vy = -8;
+            updateHUD();
+            if (lives <= 0) {
+                showEndScreen(false);
+            }
+        }
+
+        function update() {
+            timeTick += 0.05;
+            if (gameState !== 'playing') return;
+
+            // Horizontal movement
+            if (keys.left) {
+                player.vx = -player.speed;
+                player.facing = -1;
+                player.walkCycle += 0.25;
+            } else if (keys.right) {
+                player.vx = player.speed;
+                player.facing = 1;
+                player.walkCycle += 0.25;
+            } else {
+                player.vx *= 0.72;
+                if (Math.abs(player.vx) < 0.1) player.vx = 0;
+            }
+
+            // Jump
+            if (keys.jump && player.grounded) {
+                player.vy = player.jumpPower;
+                player.grounded = false;
+                playSound('jump');
+            }
+
+            player.vy += player.gravity;
+            if (player.vy > 14) player.vy = 14;
+            if (player.invuln > 0) player.invuln--;
+
+            const solids = getSolidRects();
+
+            // Move X & Collide
+            player.x += player.vx;
+            if (player.x < 0) player.x = 0;
+            if (player.x > WORLD_WIDTH - player.w) player.x = WORLD_WIDTH - player.w;
+
+            solids.forEach(s => {
+                if (aabb(player, s)) {
+                    if (player.vx > 0) player.x = s.x - player.w;
+                    else if (player.vx < 0) player.x = s.x + s.w;
+                    player.vx = 0;
+                }
+            });
+
+            // Move Y & Collide
+            player.y += player.vy;
+            player.grounded = false;
+
+            solids.forEach(s => {
+                if (aabb(player, s)) {
+                    if (player.vy > 0) {
+                        player.y = s.y - player.h;
+                        player.vy = 0;
+                        player.grounded = true;
+                    } else if (player.vy < 0) {
+                        player.y = s.y + s.h;
+                        player.vy = 0;
+                        if (s.type === 'qblock' && !s.ref.used) {
+                            s.ref.used = true;
+                            s.ref.bump = 10;
+                            playSound('wood');
+                            spawnParticles(s.x + s.w / 2, s.y, '#F4D35E', 10);
+                            openQuiz(s.ref);
+                        } else if (s.type === 'qblock') {
+                            playSound('wood');
+                        }
+                    }
+                }
+            });
+
+            // Fall into pit
+            if (player.y > viewH + 80) {
+                lives--;
+                playSound('hurt');
+                updateHUD();
+                if (lives <= 0) {
+                    showEndScreen(false);
+                    return;
+                } else {
+                    // Respawn safely a bit earlier
+                    player.x = Math.max(80, player.x - 180);
+                    player.y = groundY - 160;
+                    player.vy = 0;
+                    player.invuln = 90;
+                }
+            }
+
+            // Coins
+            coins.forEach(c => {
+                if (c.collected) return;
+                const cy = groundY - c.yOffset + Math.sin(timeTick + c.bob) * 5;
+                if (aabb(player, { x: c.x - 12, y: cy - 12, w: 24, h: 24 })) {
+                    c.collected = true;
+                    coinsCollected++;
+                    score += 20;
+                    playSound('coin');
+                    spawnParticles(c.x, cy, '#FFD166', 6);
+                    spawnText(c.x, cy - 10, '+20', '#D97706');
+                }
+            });
+
+            // Enemies
+            enemies.forEach(e => {
+                if (!e.alive) {
+                    if (e.squash > 0) e.squash--;
+                    return;
+                }
+                e.x += e.vx;
+                if (e.x <= e.minX || e.x + e.w >= e.maxX) e.vx *= -1;
+                const ey = groundY - e.h;
+
+                if (aabb(player, { x: e.x, y: ey, w: e.w, h: e.h })) {
+                    if (player.vy > 0 && player.y + player.h - player.vy <= ey + 14) {
+                        // Stomp!
+                        e.alive = false;
+                        e.squash = 24;
+                        player.vy = -9.5;
+                        score += 50;
+                        playSound('stomp');
+                        spawnParticles(e.x + e.w / 2, ey + 10, '#8D99AE', 8);
+                        spawnText(e.x + 10, ey - 10, '+50!', '#059669');
+                    } else {
+                        damagePlayer();
+                    }
+                }
+            });
+
+            // Question block bump decay
+            questionBlocks.forEach(q => {
+                if (q.bump > 0) q.bump *= 0.7;
+            });
+
+            // Particles & floating texts
+            particles = particles.filter(p => {
+                p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.life--;
+                return p.life > 0;
+            });
+            floatingTexts = floatingTexts.filter(t => {
+                t.y -= 1; t.life--;
+                return t.life > 0;
+            });
+
+            // Smooth camera follow
+            const targetCam = player.x - viewW * 0.34;
+            cameraX += (Math.max(0, Math.min(WORLD_WIDTH - viewW, targetCam)) - cameraX) * 0.12;
+
+            // Win check: Flagpole
+            if (player.x + player.w >= FLAG_X) {
+                score += 200;
+                updateHUD();
+                showEndScreen(true);
+            }
+
+            updateHUD();
+        }
+
+        // ============================================================
+        // 7. Drawing (Warm Wood, Paper, Parallax Sky & Mountains)
+        // ============================================================
+        function draw() {
+            // Sky gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+            skyGrad.addColorStop(0, '#8ECAE6');
+            skyGrad.addColorStop(0.65, '#CBE8F6');
+            skyGrad.addColorStop(1, '#FAF3E0');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            // Sun
+            ctx.fillStyle = '#FFD166';
+            ctx.beginPath();
+            ctx.arc(viewW - 110, 82, 42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255, 209, 102, 0.28)';
+            ctx.beginPath();
+            ctx.arc(viewW - 110, 82, 62, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Parallax Paper Clouds
+            ctx.fillStyle = 'rgba(255, 253, 248, 0.9)';
+            for (let i = 0; i < 16; i++) {
+                const cx = ((i * 340 - cameraX * 0.25) % (viewW + 400)) - 100;
+                const cy = 50 + (i % 3) * 42;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+                ctx.arc(cx + 22, cy - 10, 28, 0, Math.PI * 2);
+                ctx.arc(cx + 46, cy, 22, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Parallax Paper Mountains (warm tan & sage)
+            ctx.fillStyle = '#B7C9A8';
+            for (let i = 0; i < 14; i++) {
+                const mx = ((i * 460 - cameraX * 0.38) % (viewW + 600)) - 150;
+                ctx.beginPath();
+                ctx.moveTo(mx, groundY);
+                ctx.lineTo(mx + 140, groundY - (120 + (i % 3) * 35));
+                ctx.lineTo(mx + 280, groundY);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.save();
+            ctx.translate(-Math.floor(cameraX), 0);
+
+            // Zone Wooden Signs
+            zoneSigns.forEach(s => {
+                ctx.fillStyle = '#6F4526';
+                ctx.fillRect(s.x - 5, groundY - 82, 10, 82);
+                ctx.fillStyle = '#E0BE93';
+                ctx.strokeStyle = '#5C381E';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(s.x - 115, groundY - 116, 230, 38, 10);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#3E2723';
+                ctx.font = 'bold 12px Mali, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(s.text, s.x, groundY - 93);
+            });
+
+            // Ground (Oak Wood + Grass Paper Top)
+            grounds.forEach(g => {
+                // Wood earth body
+                ctx.fillStyle = '#8F5E38';
+                ctx.fillRect(g.x, groundY, g.w, GROUND_Y_OFFSET + 40);
+                // Wood plank lines
+                ctx.strokeStyle = '#6F4526';
+                ctx.lineWidth = 2;
+                for (let px = g.x; px < g.x + g.w; px += 64) {
+                    ctx.strokeRect(px, groundY + 14, 64, 34);
+                    ctx.strokeRect(px + 20, groundY + 48, 64, 34);
+                }
+                // Grass paper strip
+                ctx.fillStyle = '#74B49B';
+                ctx.fillRect(g.x, groundY, g.w, 16);
+                ctx.fillStyle = '#A7D7C5';
+                ctx.fillRect(g.x, groundY, g.w, 6);
+            });
+
+            // Wooden Platforms
+            platforms.forEach(p => {
+                const py = groundY - p.y;
+                ctx.fillStyle = '#C89B6E';
+                ctx.strokeStyle = '#5C381E';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(p.x, py, p.w, p.h, 8);
+                ctx.fill();
+                ctx.stroke();
+                // Nails
+                ctx.fillStyle = '#F4D35E';
+                ctx.beginPath(); ctx.arc(p.x + 10, py + 12, 3, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(p.x + p.w - 10, py + 12, 3, 0, Math.PI * 2); ctx.fill();
+            });
+
+            // Wooden Pipes
+            pipes.forEach(p => {
+                const py = groundY - p.h;
+                ctx.fillStyle = '#5B8E7D';
+                ctx.strokeStyle = '#2F4858';
+                ctx.lineWidth = 3;
+                ctx.fillRect(p.x + 6, py + 20, p.w - 12, p.h - 20);
+                ctx.strokeRect(p.x + 6, py + 20, p.w - 12, p.h - 20);
+                ctx.fillStyle = '#74B49B';
+                ctx.fillRect(p.x, py, p.w, 22);
+                ctx.strokeRect(p.x, py, p.w, 22);
+            });
+
+            // Question Blocks '?'
+            questionBlocks.forEach(q => {
+                const qy = groundY - q.yOffset - q.bump;
+                ctx.fillStyle = q.used ? '#B08968' : '#F4C465';
+                ctx.strokeStyle = q.used ? '#5C381E' : '#99582A';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(q.x, qy, q.w, q.h, 7);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = q.used ? '#E6CCB2' : '#4A2E1B';
+                ctx.font = 'bold 24px Mali, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(q.used ? '✓' : '?', q.x + q.w / 2, qy + q.h / 2 + 1);
+            });
+
+            // Coins
+            coins.forEach(c => {
+                if (c.collected) return;
+                const cy = groundY - c.yOffset + Math.sin(timeTick + c.bob) * 5;
+                ctx.fillStyle = '#FFD166';
+                ctx.strokeStyle = '#B45309';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(c.x, cy, 11, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#FFF3B0';
+                ctx.beginPath();
+                ctx.arc(c.x - 3, cy - 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Enemies
+            enemies.forEach(e => {
+                if (!e.alive && e.squash <= 0) return;
+                const h = e.alive ? e.h : 10;
+                const ey = groundY - h;
+
+                if (e.type === 'worm') {
+                    // Lazy Bookworm
+                    ctx.fillStyle = '#80B918';
+                    ctx.strokeStyle = '#2B5912';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.roundRect(e.x, ey, e.w, h, 10);
+                    ctx.fill();
+                    ctx.stroke();
+                    if (e.alive) {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.beginPath(); ctx.arc(e.x + 11, ey + 11, 4, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.arc(e.x + 25, ey + 11, 4, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#1B4332';
+                        ctx.beginPath(); ctx.arc(e.x + 11, ey + 11, 2, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.arc(e.x + 25, ey + 11, 2, 0, Math.PI * 2); ctx.fill();
+                    }
+                } else {
+                    // Naughty Eraser
+                    ctx.fillStyle = '#F28482';
+                    ctx.strokeStyle = '#780000';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.roundRect(e.x, ey, e.w, h, 6);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = '#8ECAE6';
+                    ctx.fillRect(e.x + 2, ey + h * 0.52, e.w - 4, h * 0.44);
+                    if (e.alive) {
+                        ctx.fillStyle = '#3E2723';
+                        ctx.beginPath(); ctx.arc(e.x + 11, ey + 10, 2.5, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.arc(e.x + 25, ey + 10, 2.5, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+            });
+
+            // Goal Flagpole
+            ctx.fillStyle = '#5C381E';
+            ctx.fillRect(FLAG_X, groundY - 220, 8, 220);
+            ctx.fillStyle = '#D4AF37';
+            ctx.beginPath(); ctx.arc(FLAG_X + 4, groundY - 224, 9, 0, Math.PI * 2); ctx.fill();
+            // Red Pennant Flag
+            ctx.fillStyle = '#C1121F';
+            ctx.beginPath();
+            ctx.moveTo(FLAG_X + 8, groundY - 215);
+            ctx.lineTo(FLAG_X + 68, groundY - 195);
+            ctx.lineTo(FLAG_X + 8, groundY - 175);
+            ctx.closePath();
+            ctx.fill();
+
+            // Wooden Book Castle
+            ctx.fillStyle = '#A47148';
+            ctx.strokeStyle = '#4A2E1B';
+            ctx.lineWidth = 3;
+            ctx.fillRect(CASTLE_X, groundY - 130, 160, 130);
+            ctx.strokeRect(CASTLE_X, groundY - 130, 160, 130);
+            // Castle Roof
+            ctx.fillStyle = '#734B2E';
+            ctx.beginPath();
+            ctx.moveTo(CASTLE_X - 12, groundY - 130);
+            ctx.lineTo(CASTLE_X + 80, groundY - 195);
+            ctx.lineTo(CASTLE_X + 172, groundY - 130);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Door
+            ctx.fillStyle = '#3E2723';
+            ctx.beginPath();
+            ctx.roundRect(CASTLE_X + 56, groundY - 62, 48, 62, [24, 24, 0, 0]);
+            ctx.fill();
+            // Book emblem
+            ctx.font = 'bold 28px Mali, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('📚', CASTLE_X + 80, groundY - 96);
+
+            // Player (Research Mario)
+            if (player.invuln % 8 < 5) {
+                ctx.save();
+                ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+                ctx.scale(player.facing, 1);
+
+                // Legs
+                const legSwing = Math.sin(player.walkCycle) * (player.grounded && Math.abs(player.vx) > 0.5 ? 5 : 0);
+                ctx.fillStyle = '#4A2E1B';
+                ctx.fillRect(-10 + legSwing, 12, 8, 11);
+                ctx.fillRect(2 - legSwing, 12, 8, 11);
+
+                // Overalls / Body
+                ctx.fillStyle = '#2B59C3';
+                ctx.beginPath(); ctx.roundRect(-13, -4, 26, 20, 6); ctx.fill();
+                // Shirt
+                ctx.fillStyle = '#C1121F';
+                ctx.fillRect(-12, -8, 24, 10);
+                // Buttons
+                ctx.fillStyle = '#FFD166';
+                ctx.beginPath(); ctx.arc(-6, 2, 2.5, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(6, 2, 2.5, 0, Math.PI * 2); ctx.fill();
+
+                // Head
+                ctx.fillStyle = '#FCD5CE';
+                ctx.beginPath(); ctx.arc(0, -14, 12, 0, Math.PI * 2); ctx.fill();
+
+                // Red Cap
+                ctx.fillStyle = '#C1121F';
+                ctx.beginPath(); ctx.arc(0, -18, 12, Math.PI, 0); ctx.fill();
+                ctx.fillRect(-12, -19, 28, 5);
+
+                // Eye
+                ctx.fillStyle = '#3E2723';
+                ctx.beginPath(); ctx.arc(5, -14, 2, 0, Math.PI * 2); ctx.fill();
+
+                ctx.restore();
+            }
+
+            // Particles
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, p.life / 40);
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+            ctx.globalAlpha = 1;
+
+            // Floating Texts
+            floatingTexts.forEach(t => {
+                ctx.fillStyle = t.color;
+                ctx.font = 'bold 16px Mali, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.globalAlpha = Math.max(0, t.life / 45);
+                ctx.fillText(t.text, t.x, t.y);
+            });
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            animFrame = requestAnimationFrame(gameLoop);
+        }
+
+        // ============================================================
+        // 8. Controls & Lifecycle
+        // ============================================================
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+                keys.jump = true;
+                e.preventDefault();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.jump = false;
+        });
+
+        function bindTouch(id, key) {
+            const el = document.getElementById(id);
+            const on = (e) => { e.preventDefault(); keys[key] = true; el.classList.add('pressed'); ensureAudio(); };
+            const off = (e) => { e.preventDefault(); keys[key] = false; el.classList.remove('pressed'); };
+            el.addEventListener('touchstart', on, { passive: false });
+            el.addEventListener('touchend', off, { passive: false });
+            el.addEventListener('mousedown', on);
+            el.addEventListener('mouseup', off);
+            el.addEventListener('mouseleave', off);
+        }
+
+        function startGame() {
+            ensureAudio();
+            playSound('wood');
+            document.getElementById('start-overlay').classList.add('hidden');
+            gameState = 'playing';
+        }
+
+        function resetGame() {
+            score = 0;
+            coinsCollected = 0;
+            partsUnlocked = 0;
+            lives = 3;
+            cameraX = 0;
+            player.x = 120;
+            player.y = groundY - 100;
+            player.vx = 0;
+            player.vy = 0;
+            player.invuln = 0;
+            buildLevel();
+            updateHUD();
+            document.getElementById('end-modal').classList.add('hidden');
+            document.getElementById('end-modal').classList.remove('flex');
+            document.getElementById('quiz-modal').classList.add('hidden');
+            document.getElementById('quiz-modal').classList.remove('flex');
+            document.getElementById('start-overlay').classList.add('hidden');
+            gameState = 'playing';
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function () {
+            resizeCanvas();
+            buildLevel();
+            player.y = groundY - player.h;
+            updateHUD();
+            bindTouch('t-left', 'left');
+            bindTouch('t-right', 'right');
+            bindTouch('t-jump', 'jump');
+            gameLoop();
+        };
+    </script>
+</body>
+</html>
